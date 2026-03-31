@@ -20,4 +20,6 @@ export interface TranslationProvider {
   name: string
   isLocal: boolean
   lookupVerse: (ref: CanonicalRef) => Promise<VerseResult | null>
+  // Optional: bulk access for local providers (much faster for search)
+  getAllVerses?: () => VerseResult[]
 }

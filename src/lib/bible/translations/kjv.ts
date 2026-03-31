@@ -47,9 +47,30 @@ async function lookupVerse(ref: CanonicalRef): Promise<VerseResult | null> {
   }
 }
 
+function getAllVerses(): VerseResult[] {
+  const results: VerseResult[] = []
+  books.forEach((book, bookIndex) => {
+    book.chapters.forEach((chapter, chapterIndex) => {
+      chapter.forEach((text, verseIndex) => {
+        results.push({
+          reference: `${BOOKS[bookIndex].name} ${chapterIndex + 1}:${verseIndex + 1}`,
+          text,
+          translation: 'KJV',
+          book: BOOKS[bookIndex].name,
+          chapter: chapterIndex + 1,
+          verseNum: verseIndex + 1,
+        })
+      })
+    })
+  })
+  console.log('getAllVerses total:', results.length)
+  return results
+}
+
 export const kjvProvider: TranslationProvider = {
   code: 'KJV',
   name: 'King James Version',
   isLocal: true,
   lookupVerse,
+  getAllVerses,
 }

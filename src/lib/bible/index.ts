@@ -5,6 +5,8 @@ import type { VerseResult, CanonicalRef } from './types'
 export type { VerseResult }
 export type { TranslationCode } from './registry'
 export { getAvailableTranslations }
+export { search } from './search'
+export type { SearchResult } from './search'
 
 function parseReference(reference: string): CanonicalRef | null {
   const match = reference.trim().match(/^(.+?)\s+(\d+):(\d+)$/)
