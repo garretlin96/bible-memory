@@ -3,6 +3,7 @@ import { search } from '../lib/bible'
 import { getAvailableTranslations } from '../lib/bible'
 import type { SearchResult } from '../lib/bible'
 import { supabase } from '../lib/supabase'
+import { useNavigate } from 'react-router-dom'
 
 interface SavedState {
   [verseReference: string]: boolean
@@ -17,6 +18,7 @@ export default function VerseSearch() {
   const [saving, setSaving] = useState<string | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const translations = getAvailableTranslations()
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (!query.trim()) {
@@ -64,13 +66,13 @@ export default function VerseSearch() {
       .from('collections')
       .select('id')
       .eq('user_id', user.id)
-      .eq('name', 'My Verses')
+      .eq('name', 'My Scrolls')
       .single()
 
     if (!collection) {
       const { data: newCollection } = await supabase
         .from('collections')
-        .insert({ user_id: user.id, name: 'My Verses' })
+        .insert({ user_id: user.id, name: 'My Scrolls' })
         .select()
         .single()
       collection = newCollection
@@ -95,21 +97,21 @@ export default function VerseSearch() {
   function fuzzyWordScore(a: string, b: string): number {
     if (a === b) return 1
     if (b.startsWith(a) || a.startsWith(b)) {
-        return Math.min(a.length, b.length) / Math.max(a.length, b.length)
+      return Math.min(a.length, b.length) / Math.max(a.length, b.length)
     }
     const m = a.length, n = b.length
     const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>
-        Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
+      Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
     )
     for (let i = 1; i <= m; i++)
-        for (let j = 1; j <= n; j++)
+      for (let j = 1; j <= n; j++)
         dp[i][j] = a[i-1] === b[j-1]
-            ? dp[i-1][j-1]
-            : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])
+          ? dp[i-1][j-1]
+          : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])
     const dist = dp[m][n]
     const similarity = 1 - dist / Math.max(m, n)
     return similarity > 0.6 ? similarity : 0
-    }
+  }
 
   function highlightMatches(text: string, matchedWords: string[], query: string): React.ReactNode {
     const queryLower = query.trim().toLowerCase()
@@ -117,16 +119,16 @@ export default function VerseSearch() {
 
     // Try exact phrase match first
     if (queryLower.length > 3 && textLower.includes(queryLower)) {
-        const idx = textLower.indexOf(queryLower)
-        return (
+      const idx = textLower.indexOf(queryLower)
+      return (
         <>
-            {text.slice(0, idx)}
-            <mark className="bg-transparent text-zinc-100 font-medium">
+          {text.slice(0, idx)}
+          <mark className="bg-transparent text-zinc-100 font-medium">
             {text.slice(idx, idx + queryLower.length)}
-            </mark>
-            {text.slice(idx + queryLower.length)}
+          </mark>
+          {text.slice(idx + queryLower.length)}
         </>
-        )
+      )
     }
 
     // Try matching the longest contiguous subsequence of query words in the verse
@@ -138,55 +140,55 @@ export default function VerseSearch() {
     let bestLen = 0
 
     for (let i = 0; i < textWordsLower.length; i++) {
-        for (let qStart = 0; qStart < queryTokens.length; qStart++) {
+      for (let qStart = 0; qStart < queryTokens.length; qStart++) {
         let matchLen = 0
         while (
-            i + matchLen < textWordsLower.length &&
-            qStart + matchLen < queryTokens.length
+          i + matchLen < textWordsLower.length &&
+          qStart + matchLen < queryTokens.length
         ) {
-            const tw = textWordsLower[i + matchLen].replace(/[^a-z0-9]/g, '')
-            const qw = queryTokens[qStart + matchLen]
-            const score = fuzzyWordScore(qw, tw)
-            if (score < 0.6) break
-            matchLen++
+          const tw = textWordsLower[i + matchLen].replace(/[^a-z0-9]/g, '')
+          const qw = queryTokens[qStart + matchLen]
+          const score = fuzzyWordScore(qw, tw)
+          if (score < 0.6) break
+          matchLen++
         }
         if (matchLen > bestLen) {
-            bestLen = matchLen
-            bestStart = i
+          bestLen = matchLen
+          bestStart = i
         }
-        }
+      }
     }
 
     if (bestStart >= 0 && bestLen > 0) {
-        const before = textWords.slice(0, bestStart).join(' ')
-        const matched = textWords.slice(bestStart, bestStart + bestLen).join(' ')
-        const after = textWords.slice(bestStart + bestLen).join(' ')
-        return (
+      const before = textWords.slice(0, bestStart).join(' ')
+      const matched = textWords.slice(bestStart, bestStart + bestLen).join(' ')
+      const after = textWords.slice(bestStart + bestLen).join(' ')
+      return (
         <>
-            {before}{before ? ' ' : ''}
-            <mark className="bg-transparent text-zinc-100 font-medium">{matched}</mark>
-            {after ? ' ' : ''}{after}
+          {before}{before ? ' ' : ''}
+          <mark className="bg-transparent text-zinc-100 font-medium">{matched}</mark>
+          {after ? ' ' : ''}{after}
         </>
-        )
+      )
     }
 
     // Fall back to individual whole-word highlights
     if (matchedWords.length === 0) return <>{text}</>
     const pattern = new RegExp(
-        `\\b(${matchedWords.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`,
-        'gi'
+      `\\b(${matchedWords.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`,
+      'gi'
     )
     const parts = text.split(pattern)
     return (
-        <>
+      <>
         {parts.map((part, i) =>
-            matchedWords.some(w => w.toLowerCase() === part.toLowerCase())
+          matchedWords.some(w => w.toLowerCase() === part.toLowerCase())
             ? <mark key={i} className="bg-transparent text-zinc-100 font-medium">{part}</mark>
             : <span key={i}>{part}</span>
         )}
-        </>
+      </>
     )
-    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -228,38 +230,48 @@ export default function VerseSearch() {
           {results.map(result => (
             <div
               key={result.verse.reference}
-              className="border border-zinc-800 rounded-lg overflow-hidden"
+              className="border border-zinc-800 rounded-lg px-4 py-3 flex flex-col gap-2 hover:border-zinc-700 transition-colors"
             >
-              <div className="px-4 pt-3 pb-2 flex items-baseline justify-between">
-                <span className="text-sm font-medium text-zinc-200 font-mono">
+              {/* Verse reference + text */}
+              <div>
+                <p className="text-sm font-semibold text-zinc-300 mb-1">
                   {result.verse.reference}
-                </span>
-                <span className="text-xs bg-zinc-800 text-zinc-500 px-2 py-0.5 rounded">
-                  {result.verse.translation}
-                </span>
+                </p>
+                <p className="text-sm text-zinc-500 leading-relaxed">
+                  {highlightMatches(result.verse.text, result.matchedWords ?? [], query)}
+                </p>
               </div>
-              <div className="px-4 pb-3 text-zinc-500 text-sm leading-relaxed">
-                {highlightMatches(result.verse.text, result.matchedWords, query)}
-              </div>
-              <div className="border-t border-zinc-800 px-4 py-2 flex items-center justify-between">
+
+              {/* Actions row */}
+              <div className="flex items-center justify-between pt-1">
                 <span className="text-xs text-zinc-700">
-                  {saved[result.verse.reference] ? '✓ Added to collection' : 'Not in collection'}
+                  {saved[result.verse.reference] ? '✓ Added to scroll' : 'Not in scroll'}
                 </span>
-                <button
-                  onClick={() => handleSave(result)}
-                  disabled={!!saved[result.verse.reference] || saving === result.verse.reference}
-                  className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                    saved[result.verse.reference]
-                      ? 'border-green-800 text-green-600 cursor-default'
-                      : 'border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'
-                  }`}
-                >
-                  {saving === result.verse.reference
-                    ? 'Saving...'
-                    : saved[result.verse.reference]
-                    ? '✓ Saved'
-                    : '+ Add'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => navigate(
+                      `/practice/${encodeURIComponent(result.verse.reference)}/${result.verse.translation}`
+                    )}
+                    className="text-xs px-3 py-1 rounded-full border border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200 transition-colors"
+                  >
+                    Practice
+                  </button>
+                  <button
+                    onClick={() => handleSave(result)}
+                    disabled={!!saved[result.verse.reference] || saving === result.verse.reference}
+                    className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+                      saved[result.verse.reference]
+                        ? 'border-green-800 text-green-600 cursor-default'
+                        : 'border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'
+                    }`}
+                  >
+                    {saving === result.verse.reference
+                      ? 'Saving...'
+                      : saved[result.verse.reference]
+                      ? '✓ Saved'
+                      : '+ Add'}
+                  </button>
+                </div>
               </div>
             </div>
           ))}

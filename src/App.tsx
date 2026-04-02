@@ -4,6 +4,8 @@ import { supabase } from './lib/supabase'
 import type { Session } from '@supabase/supabase-js'
 import Landing from './pages/Landing'
 import Dashboard from './pages/Dashboard'
+import Practice from './pages/Practice'
+import Scrolls from './pages/Scrolls'
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -31,6 +33,11 @@ function App() {
       <Routes>
         <Route path="/" element={session ? <Navigate to="/dashboard" /> : <Landing />} />
         <Route path="/dashboard" element={session ? <Dashboard /> : <Navigate to="/" />} />
+        <Route path="/practice/:reference/:translation" element={session ? <Practice /> : <Navigate to="/" />} />
+        <Route path="/scrolls" element={session ? <Scrolls /> : <Navigate to="/" />} />
+        {/* Future routes — add auth guard when pages exist */}
+        {/* <Route path="/profile" element={session ? <Profile /> : <Navigate to="/" />} /> */}
+        {/* <Route path="/leaderboard" element={session ? <Leaderboard /> : <Navigate to="/" />} /> */}
       </Routes>
     </BrowserRouter>
   )
