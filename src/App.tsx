@@ -6,6 +6,7 @@ import Landing from './pages/Landing'
 import Dashboard from './pages/Dashboard'
 import Practice from './pages/Practice'
 import Scrolls from './pages/Scrolls'
+import Profile from './pages/Profile'
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -35,8 +36,8 @@ function App() {
         <Route path="/dashboard" element={session ? <Dashboard /> : <Navigate to="/" />} />
         <Route path="/practice/:reference/:translation" element={session ? <Practice /> : <Navigate to="/" />} />
         <Route path="/scrolls" element={session ? <Scrolls /> : <Navigate to="/" />} />
+        <Route path="/profile" element={session ? <Profile /> : <Navigate to="/" />} />
         {/* Future routes — add auth guard when pages exist */}
-        {/* <Route path="/profile" element={session ? <Profile /> : <Navigate to="/" />} /> */}
         {/* <Route path="/leaderboard" element={session ? <Leaderboard /> : <Navigate to="/" />} /> */}
       </Routes>
     </BrowserRouter>
